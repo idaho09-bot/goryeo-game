@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>👑 고려 국왕 밸런스 게임</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700;900&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d0a1a;
+  --bg2: #16122b;
+  --bg3: #1f1a35;
+  --gold: #d4a82a;
+  --gold2: #f0cc60;
+  --gold3: #ffe799;
+  --jade: #2ecf8a;
+  --jade2: #4eeaaa;
+  --red: #e05050;
+  --purple: #7b5ea7;
+  --text: #f0ead8;
+  --text2: #b8af99;
+  --text3: #7a7060;
+  --border: rgba(212,168,42,0.25);
+  --card-bg: rgba(30,24,52,0.92);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans KR', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 50% -10%, rgba(123,94,167,0.18) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 40% at 80% 90%, rgba(46,207,138,0.07) 0%, transparent 60%);
+}
+
+/* ── STARS ── */
+#stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.star { position: absolute; border-radius: 50%; background: #fff; animation: twinkle var(--dur, 3s) ease-in-out infinite; opacity: 0; }
+@keyframes twinkle { 0%,100%{opacity:0} 50%{opacity:var(--op,0.6)} }
+
+/* ── WRAPPER ── */
+.wrapper { position: relative; z-index: 1; max-width: 780px; margin: 0 auto; padding: 20px 16px 60px; }
+
+/* ── INTRO SCREEN ── */
+#intro {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 20px 0 40px;
+}
+.intro-deco {
+  width: 160px; height: 160px; margin-bottom: 24px; position: relative;
+}
+.intro-deco svg { width: 100%; height: 100%; filter: drop-shadow(0 0 20px rgba(212,168,42,0.5)); }
+.intro-title {
+  font-family: 'Noto Serif KR', serif;
+  font-size: clamp(26px, 6vw, 42px);
+  font-weight: 900;
+  background: linear-gradient(135deg, var(--gold3) 0%, var(--gold) 50%, var(--gold2) 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  line-height: 1.3; margin-bottom: 10px;
+  text-shadow: none;
+  filter: drop-shadow(0 2px 8px rgba(212,168,42,0.4));
+}
+.intro-sub {
+  font-size: 15px; color: var(--text2); margin-bottom: 30px; line-height: 1.7;
+}
+.kings-preview {
+  display: flex; gap: 18px; justify-content: center; margin-bottom: 36px; flex-wrap: wrap;
+}
+.king-thumb {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 14px; padding: 16px 14px; width: 140px; text-align: center;
+  transition: transform 0.25s, box-shadow 0.25s;
+  cursor: default;
+}
+.king-thumb:hover { transform: translateY(-4px); box-shadow: 0 10px 30px rgba(212,168,42,0.2); }
+.king-thumb .kt-icon { font-size: 40px; margin-bottom: 8px; display: block; }
+.king-thumb .kt-name { font-family: 'Noto Serif KR', serif; font-size: 13px; font-weight: 700; color: var(--gold2); margin-bottom: 4px; }
+.king-thumb .kt-desc { font-size: 11px; color: var(--text2); line-height: 1.5; }
+
+.start-btn {
+  background: linear-gradient(135deg, #c9920a, var(--gold), #e8c040);
+  color: #1a1200; font-family: 'Noto Serif KR', serif; font-size: 18px; font-weight: 700;
+  border: none; border-radius: 50px; padding: 16px 52px; cursor: pointer;
+  box-shadow: 0 4px 24px rgba(212,168,42,0.45);
+  transition: transform 0.2s, box-shadow 0.2s; letter-spacing: 0.05em;
+}
+.start-btn:hover { transform: scale(1.06); box-shadow: 0 8px 32px rgba(212,168,42,0.6); }
+.start-btn:active { transform: scale(0.98); }
+
+/* ── QUIZ SCREEN ── */
+#quiz { display: none; }
+
+.progress-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 14px;
+}
+.prog-label { font-size: 13px; color: var(--text2); }
+.prog-count { font-size: 14px; font-weight: 700; color: var(--gold2); }
+.prog-track {
+  height: 6px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden;
+  margin-bottom: 20px;
+}
+.prog-fill {
+  height: 100%; border-radius: 99px;
+  background: linear-gradient(90deg, var(--jade) 0%, var(--gold) 100%);
+  transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+}
+
+/* score banner */
+.score-banner {
+  display: flex; gap: 12px; margin-bottom: 22px;
+}
+.sb-chip {
+  flex: 1; padding: 8px 12px; border-radius: 10px; text-align: center;
+  font-size: 13px; font-weight: 700; border: 1px solid;
+}
+.sb-a { background: rgba(123,94,167,0.18); border-color: rgba(123,94,167,0.4); color: #b89ee8; }
+.sb-b { background: rgba(46,207,138,0.1); border-color: rgba(46,207,138,0.3); color: var(--jade2); }
+.sb-chip span { display: block; font-size: 10px; font-weight: 400; opacity: 0.7; margin-bottom: 2px; }
+
+/* question image */
+.q-image-wrap {
+  position: relative; border-radius: 16px; overflow: hidden;
+  margin-bottom: 18px; height: 200px;
+  border: 1px solid var(--border);
+}
+.q-image-wrap img {
+  width: 100%; height: 100%; object-fit: cover;
+  transition: opacity 0.4s;
+}
+.q-image-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(13,10,26,0.85) 0%, transparent 50%);
+}
+.q-image-badge {
+  position: absolute; top: 12px; left: 12px;
+  background: rgba(13,10,26,0.7); border: 1px solid var(--border);
+  border-radius: 8px; padding: 4px 10px;
+  font-size: 11px; color: var(--gold2); font-weight: 700; backdrop-filter: blur(6px);
+}
+.q-image-kw {
+  position: absolute; bottom: 12px; left: 12px; right: 12px;
+  font-family: 'Noto Serif KR', serif; font-size: 13px; color: var(--text2);
+  font-style: italic;
+}
+
+/* question card */
+.q-card {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 18px; padding: 24px 22px 20px; margin-bottom: 16px;
+  backdrop-filter: blur(10px);
+  animation: fadeUp 0.4s ease;
+}
+@keyframes fadeUp { from { opacity:0; transform: translateY(16px); } to { opacity:1; transform: translateY(0); } }
+
+.q-num { font-size: 11px; font-weight: 700; letter-spacing: 0.12em; color: var(--gold); margin-bottom: 10px; text-transform: uppercase; }
+.q-text {
+  font-family: 'Noto Serif KR', serif;
+  font-size: clamp(16px, 3vw, 19px); font-weight: 700;
+  color: var(--text); line-height: 1.6; margin-bottom: 20px;
+}
+.q-hist-tip {
+  font-size: 12px; color: var(--text3); border-left: 2px solid var(--gold);
+  padding-left: 10px; margin-bottom: 20px; line-height: 1.6;
+}
+
+/* option buttons */
+.options { display: flex; flex-direction: column; gap: 12px; }
+.opt-btn {
+  background: rgba(255,255,255,0.04); border: 1.5px solid rgba(255,255,255,0.1);
+  border-radius: 14px; padding: 16px 18px; cursor: pointer; text-align: left;
+  transition: all 0.22s; font-family: 'Noto Sans KR', sans-serif;
+  display: flex; align-items: flex-start; gap: 14px;
+  color: var(--text);
+}
+.opt-btn:hover { background: rgba(255,255,255,0.09); border-color: rgba(255,255,255,0.22); transform: translateX(4px); }
+.opt-badge {
+  flex-shrink: 0; width: 32px; height: 32px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 14px; margin-top: 1px;
+}
+.opt-badge-a { background: rgba(123,94,167,0.3); color: #c4aaff; border: 1px solid rgba(123,94,167,0.5); }
+.opt-badge-b { background: rgba(46,207,138,0.18); color: var(--jade2); border: 1px solid rgba(46,207,138,0.35); }
+.opt-content { flex: 1; }
+.opt-main { font-size: 15px; font-weight: 500; line-height: 1.55; margin-bottom: 3px; }
+.opt-tag { font-size: 11px; color: var(--text3); }
+
+.opt-btn.sel-a {
+  background: rgba(123,94,167,0.22); border-color: #7b5ea7;
+  box-shadow: 0 0 18px rgba(123,94,167,0.3);
+  transform: translateX(0);
+}
+.opt-btn.sel-b {
+  background: rgba(46,207,138,0.15); border-color: var(--jade);
+  box-shadow: 0 0 18px rgba(46,207,138,0.2);
+  transform: translateX(0);
+}
+
+/* nav */
+.nav-row {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 6px; gap: 10px;
+}
+.nav-btn {
+  background: transparent; border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 10px; padding: 10px 22px; color: var(--text2); cursor: pointer;
+  font-size: 14px; font-family: 'Noto Sans KR', sans-serif;
+  transition: all 0.18s;
+}
+.nav-btn:hover:not(:disabled) { background: rgba(255,255,255,0.07); color: var(--text); }
+.nav-btn:disabled { opacity: 0.28; cursor: default; }
+.next-btn {
+  background: linear-gradient(135deg, #7b5ea7, #a07dd8);
+  border-color: transparent; color: #fff; font-weight: 700;
+  padding: 10px 28px;
+}
+.next-btn:hover:not(:disabled) { background: linear-gradient(135deg, #9070c0, #b890f0); transform: scale(1.03); }
+.next-btn.final { background: linear-gradient(135deg, var(--gold), #e8c040); color: #1a1200; }
+
+/* ── RESULT SCREEN ── */
+#result { display: none; }
+
+.result-hero {
+  position: relative; border-radius: 20px; overflow: hidden;
+  height: 220px; margin-bottom: 24px;
+  border: 1px solid var(--border);
+}
+.result-hero img { width:100%; height:100%; object-fit:cover; }
+.result-hero-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(13,10,26,0.95) 20%, rgba(13,10,26,0.3) 70%, transparent 100%);
+  display: flex; flex-direction: column; justify-content: flex-end; padding: 24px;
+}
+.result-tag {
+  display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: 0.1em;
+  border-radius: 6px; padding: 3px 10px; margin-bottom: 8px;
+  text-transform: uppercase;
+}
+.result-king-name {
+  font-family: 'Noto Serif KR', serif;
+  font-size: clamp(24px, 5vw, 34px); font-weight: 900;
+  background: linear-gradient(135deg, var(--gold3), var(--gold));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  filter: drop-shadow(0 2px 6px rgba(212,168,42,0.4));
+  line-height: 1.2; margin-bottom: 4px;
+}
+.result-hero-sub { font-size: 14px; color: var(--text2); }
+
+.result-score-row {
+  display: flex; gap: 12px; margin-bottom: 20px;
+}
+.rsr-chip {
+  flex: 1; background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 16px; text-align: center;
+}
+.rsr-chip .rsr-num { font-size: 28px; font-weight: 700; font-family: 'Noto Serif KR', serif; }
+.rsr-chip .rsr-label { font-size: 12px; color: var(--text2); margin-top: 2px; }
+.rsr-a .rsr-num { color: #b89ee8; }
+.rsr-b .rsr-num { color: var(--jade2); }
+
+.result-desc-card {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 16px; padding: 22px 20px; margin-bottom: 16px;
+}
+.result-desc-card h3 {
+  font-family: 'Noto Serif KR', serif; font-size: 15px; font-weight: 700;
+  color: var(--gold2); margin-bottom: 12px;
+  display: flex; align-items: center; gap: 8px;
+}
+.result-desc-card p {
+  font-size: 14px; color: var(--text2); line-height: 1.8;
+}
+
+.traits-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+.trait-card {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px;
+}
+.trait-card .tc-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text3); margin-bottom: 5px;
+}
+.trait-card .tc-val {
+  font-size: 13px; font-weight: 500; color: var(--text); line-height: 1.45;
+}
+
+.history-card {
+  background: linear-gradient(135deg, rgba(123,94,167,0.12), rgba(46,207,138,0.07));
+  border: 1px solid rgba(212,168,42,0.2);
+  border-radius: 16px; padding: 20px; margin-bottom: 20px;
+}
+.history-card h3 {
+  font-family: 'Noto Serif KR', serif; font-size: 14px; font-weight: 700;
+  color: var(--gold2); margin-bottom: 12px;
+}
+.history-card ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.history-card li {
+  display: flex; gap: 10px; font-size: 13px; color: var(--text2); line-height: 1.5;
+}
+.history-card li::before {
+  content: '✦'; color: var(--gold); flex-shrink: 0; font-size: 10px; margin-top: 3px;
+}
+
+.share-row { display: flex; gap: 10px; justify-content: center; }
+.share-btn {
+  background: linear-gradient(135deg, #c9920a, var(--gold));
+  color: #1a1200; font-weight: 700; font-size: 15px;
+  border: none; border-radius: 50px; padding: 14px 36px; cursor: pointer;
+  font-family: 'Noto Serif KR', serif; letter-spacing: 0.04em;
+  transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: 0 4px 20px rgba(212,168,42,0.3);
+}
+.share-btn:hover { transform: scale(1.05); box-shadow: 0 6px 28px rgba(212,168,42,0.5); }
+.retry-btn-r {
+  background: transparent; border: 1px solid rgba(255,255,255,0.2);
+  color: var(--text2); font-size: 14px; border-radius: 50px; padding: 14px 28px;
+  cursor: pointer; font-family: 'Noto Sans KR', sans-serif;
+  transition: all 0.2s;
+}
+.retry-btn-r:hover { border-color: rgba(255,255,255,0.4); color: var(--text); }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(80px);
+  background: rgba(30,24,52,0.97); border: 1px solid var(--border);
+  border-radius: 50px; padding: 12px 28px; font-size: 14px; color: var(--gold2);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5); z-index: 999;
+  transition: transform 0.4s cubic-bezier(0.4,0,0.2,1);
+  pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ── CONFETTI ── */
+.confetti-piece {
+  position: fixed; top: -10px; border-radius: 2px;
+  pointer-events: none; z-index: 999;
+  animation: confettiFall var(--dur, 2.5s) linear forwards;
+}
+@keyframes confettiFall {
+  0%   { transform: translateY(0) rotate(0deg);   opacity: 1; }
+  100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+}
+
+/* answer summary */
+.ans-summary {
+  background: var(--card-bg); border: 1px solid var(--border);
+  border-radius: 16px; padding: 18px 20px; margin-bottom: 20px;
+}
+.ans-summary h3 { font-family:'Noto Serif KR',serif; font-size:14px; color:var(--gold2); margin-bottom:12px; }
+.ans-grid { display:grid; grid-template-columns: repeat(5,1fr); gap:8px; }
+.ans-cell { text-align:center; font-size:11px; color:var(--text2); }
+.ans-cell .ac-q { font-size:10px; color:var(--text3); margin-bottom:4px; }
+.ans-cell .ac-v {
+  width:32px; height:32px; border-radius:8px; margin:0 auto;
+  display:flex; align-items:center; justify-content:center;
+  font-weight:700; font-size:14px;
+}
+.ac-v-a { background:rgba(123,94,167,0.3); color:#c4aaff; }
+.ac-v-b { background:rgba(46,207,138,0.18); color:var(--jade2); }
+</style>
+</head>
+<body>
+
+<div id="stars"></div>
+
+<div class="wrapper">
+
+<!-- ══════════ INTRO ══════════ -->
+<div id="intro">
+  <div class="intro-deco">
+    <svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffe799" stop-opacity="0.35"/>
+          <stop offset="100%" stop-color="#d4a82a" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="80" cy="80" r="78" fill="url(#glow)"/>
+      <!-- crown base -->
+      <path d="M28 110 L28 95 L48 70 L65 90 L80 55 L95 90 L112 70 L132 95 L132 110 Z"
+            fill="#c9920a" stroke="#f0cc60" stroke-width="2"/>
+      <!-- crown top points -->
+      <circle cx="28" cy="95" r="5" fill="#f0cc60"/>
+      <circle cx="80" cy="52" r="6" fill="#ffe799"/>
+      <circle cx="132" cy="95" r="5" fill="#f0cc60"/>
+      <circle cx="48" cy="68" r="4" fill="#e8c040"/>
+      <circle cx="112" cy="68" r="4" fill="#e8c040"/>
+      <!-- gems -->
+      <rect x="62" y="88" width="16" height="16" rx="3" fill="#e05050"/>
+      <rect x="85" y="92" width="12" height="12" rx="3" fill="#2ecf8a"/>
+      <rect x="44" y="93" width="12" height="12" rx="3" fill="#7b5ea7"/>
+      <!-- band -->
+      <rect x="26" y="108" width="108" height="14" rx="4" fill="#c9920a" stroke="#f0cc60" stroke-width="1.5"/>
+    </svg>
+  </div>
+
+  <h1 class="intro-title">고려 국왕<br>밸런스 게임</h1>
+  <p class="intro-sub">
+    10가지 선택을 통해 나의 통치 스타일을 발견하세요!<br>
+    당신은 태조 왕건, 광종, 성종 중 누구와 닮았을까요?
+  </p>
+
+  <div class="kings-preview">
+    <div class="king-thumb">
+      <span class="kt-icon">🏯</span>
+      <div class="kt-name">태조 왕건</div>
+      <div class="kt-desc">포용과 통합의 카리스마 리더</div>
+    </div>
+    <div class="king-thumb">
+      <span class="kt-icon">⚔️</span>
+      <div class="kt-name">광종</div>
+      <div class="kt-desc">강력한 개혁을 밀어붙인 왕</div>
+    </div>
+    <div class="king-thumb">
+      <span class="kt-icon">📜</span>
+      <div class="kt-name">성종</div>
+      <div class="kt-desc">제도와 유교로 나라를 세운 왕</div>
+    </div>
+  </div>
+
+  <button class="start-btn" onclick="startQuiz()">⚔️ 게임 시작하기</button>
+</div>
+
+<!-- ══════════ QUIZ ══════════ -->
+<div id="quiz">
+  <div class="progress-head">
+    <span class="prog-label" id="prog-label">문제 1 / 10</span>
+    <span class="prog-count" id="prog-count">0점</span>
+  </div>
+  <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:10%"></div></div>
+
+  <div class="score-banner">
+    <div class="sb-chip sb-a"><span>A 선택</span><span id="sb-a-cnt">0개</span></div>
+    <div class="sb-chip sb-b"><span>B 선택</span><span id="sb-b-cnt">0개</span></div>
+  </div>
+
+  <div class="q-image-wrap">
+    <img id="q-img" src="" alt="배경 이미지" onerror="this.src='https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=780&q=60'"/>
+    <div class="q-image-overlay"></div>
+    <div class="q-image-badge" id="q-era-badge">고려시대</div>
+    <div class="q-image-kw" id="q-img-kw"></div>
+  </div>
+
+  <div class="q-card" id="q-card">
+    <div class="q-num" id="q-num">QUESTION 01</div>
+    <div class="q-text" id="q-text"></div>
+    <div class="q-hist-tip" id="q-hist-tip"></div>
+    <div class="options">
+      <button class="opt-btn" id="btn-a" onclick="choose('A')">
+        <div class="opt-badge opt-badge-a">A</div>
+        <div class="opt-content">
+          <div class="opt-main" id="opt-a-main"></div>
+          <div class="opt-tag" id="opt-a-tag"></div>
+        </div>
+      </button>
+      <button class="opt-btn" id="btn-b" onclick="choose('B')">
+        <div class="opt-badge opt-badge-b">B</div>
+        <div class="opt-content">
+          <div class="opt-main" id="opt-b-main"></div>
+          <div class="opt-tag" id="opt-b-tag"></div>
+        </div>
+      </button>
+    </div>
+  </div>
+
+  <div class="nav-row">
+    <button class="nav-btn" id="prev-btn" onclick="prev()" disabled>← 이전</button>
+    <button class="nav-btn next-btn" id="next-btn" onclick="next()" disabled>다음 →</button>
+  </div>
+</div>
+
+<!-- ══════════ RESULT ══════════ -->
+<div id="result">
+  <div class="result-hero">
+    <img id="res-img" src="" alt="결과 이미지" onerror="this.src='https://images.unsplash.com/photo-1436491865332-7a61a109cc05?w=780&q=70'"/>
+    <div class="result-hero-overlay">
+      <div class="result-tag" id="res-tag">유형</div>
+      <div class="result-king-name" id="res-king-name"></div>
+      <div class="result-hero-sub" id="res-hero-sub"></div>
+    </div>
+  </div>
+
+  <div class="result-score-row">
+    <div class="rsr-chip rsr-a"><div class="rsr-num" id="rsr-a">0</div><div class="rsr-label">A 선택 (포용·전통)</div></div>
+    <div class="rsr-chip rsr-b"><div class="rsr-num" id="rsr-b">0</div><div class="rsr-label">B 선택 (개혁·제도)</div></div>
+  </div>
+
+  <div class="result-desc-card">
+    <h3><span id="res-icon">👑</span> 나의 통치 스타일</h3>
+    <p id="res-desc"></p>
+  </div>
+
+  <div class="traits-grid" id="traits-grid"></div>
+
+  <div class="history-card">
+    <h3>📚 역사 속 이 왕은 이런 일을 했어요!</h3>
+    <ul id="history-list"></ul>
+  </div>
+
+  <div class="ans-summary">
+    <h3>📋 나의 10가지 선택</h3>
+    <div class="ans-grid" id="ans-grid"></div>
+  </div>
+
+  <div class="share-row">
+    <button class="share-btn" onclick="copyResult()">📋 결과 복사하기</button>
+    <button class="retry-btn-r" onclick="restart()">↺ 다시하기</button>
+  </div>
+</div>
+
+</div><!-- /wrapper -->
+
+<div class="toast" id="toast">복사되었습니다!</div>
+
+<script>
+/* ── STARS ── */
+(function(){
+  const c=document.getElementById('stars');
+  for(let i=0;i<80;i++){
+    const s=document.createElement('div');
+    s.className='star';
+    const sz=Math.random()*2.5+0.5;
+    s.style.cssText=`width:${sz}px;height:${sz}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--dur:${Math.random()*4+2}s;--op:${Math.random()*0.7+0.2};animation-delay:${Math.random()*6}s`;
+    c.appendChild(s);
+  }
+})();
+
+/* ── DATA ── */
+const questions = [
+  {
+    q: "지방 세력(호족)들을 내 편으로 만들 때, 어떻게 하겠어?",
+    hist: "고려 태조는 29명의 아내를 두는 정략결혼을 통해 호족을 포섭했어요. 광종은 노비안검법으로 호족의 경제적 기반을 약화시켰죠.",
+    a: { main: "그들의 딸과 결혼해 거대한 가족이 된다!", tag: "정략결혼 정책 – 태조 왕건 스타일" },
+    b: { main: "엄격한 법과 시험으로 기를 죽이고 복종시킨다!", tag: "노비안검법·과거제 – 광종 스타일" },
+    img: "https://images.unsplash.com/photo-1589998059171-988d887df646?w=780&q=70",
+    era: "고려 태조 시대 918~943"
+  },
+  {
+    q: "나라의 기틀을 잡는 최고의 학문은 무엇이라고 생각해?",
+    hist: "태조는 불교를 국교로 삼고 연등회·팔관회를 중시했어요. 성종은 유학자 최승로의 건의를 받아들여 유교를 통치 이념으로 삼았죠.",
+    a: { main: "부처님의 가르침과 우리 전통 사상이 최고!", tag: "불교 숭상·훈요 10조 – 태조 스타일" },
+    b: { main: "체계적이고 논리적인 유교가 나라 다스리는 근본!", tag: "유교 통치 이념 – 성종 스타일" },
+    img: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=780&q=70",
+    era: "고려의 사상 체계"
+  },
+  {
+    q: "인재를 등용하는 기준은 뭐가 되어야 할까?",
+    hist: "태조는 공신과 그 자손들을 우대했어요. 광종은 958년 과거제를 도입해 실력 중심의 인재 등용 시스템을 만들었답니다.",
+    a: { main: "나와 함께 고생하며 공을 세운 동료와 그 가족들!", tag: "공신 우대 – 태조 스타일" },
+    b: { main: "오직 실력! 공정하게 시험을 봐서 뽑는다!", tag: "과거제 실시 – 광종 스타일" },
+    img: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=780&q=70",
+    era: "고려 광종 958년"
+  },
+  {
+    q: "억울하게 노비가 된 사람들이 있다면 어떻게 해?",
+    hist: "광종은 956년 노비안검법을 실시해 억울하게 노비가 된 양인들을 해방시켰어요. 이로써 호족의 경제력을 크게 약화시켰답니다.",
+    a: { main: "일단 나라가 안정될 때까지 지켜본다.", tag: "호족 눈치 보기 – 태조 스타일" },
+    b: { main: "당장 조사해서 양인으로 해방! 호족의 힘을 뺀다!", tag: "노비안검법 – 광종 스타일" },
+    img: "https://images.unsplash.com/photo-1596495578065-6e0763fa1178?w=780&q=70",
+    era: "고려 광종 노비안검법 956년"
+  },
+  {
+    q: "외교 문제를 해결할 때 나의 태도는?",
+    hist: "태조는 거란이 보낸 낙타 50마리를 만부교에 매어 굶겨 죽였어요. 성종은 실리 외교를 통해 제도를 정비하며 나라를 안정시켰답니다.",
+    a: { main: "우리를 배신한 나라는 절대 용서 못 해!", tag: "거란 적대시·만부교 사건 – 태조 스타일" },
+    b: { main: "실리를 챙기며 제도를 정비해 안정을 우선!", tag: "신라·중국 제도 수용 – 성종 스타일" },
+    img: "https://images.unsplash.com/photo-1570168007204-dfb528c6958f?w=780&q=70",
+    era: "고려의 외교 정책"
+  },
+  {
+    q: "지방을 관리하는 방법은 뭐가 좋을까?",
+    hist: "태조는 기인제도(호족 자식을 수도에 인질로)와 사심관제도(현지 인사를 관리로 임명)를 시행했어요. 성종은 지방에 12목을 설치하고 관리를 파견했답니다.",
+    a: { main: "호족 자식을 인질로 데려오거나, 그 지역 인사에게 맡긴다!", tag: "기인·사심관 제도 – 태조 스타일" },
+    b: { main: "중앙에서 직접 관리들을 파견해 다스린다!", tag: "12목 관리 파견 – 성종 스타일" },
+    img: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=780&q=70",
+    era: "고려 성종 12목 설치 983년"
+  },
+  {
+    q: "후손들에게 남길 유언(매뉴얼)을 만든다면?",
+    hist: "태조는 「훈요 10조」를 남겨 불교 중시, 서경(평양) 중시, 거란 배척 등을 당부했어요. 성종은 최승로의 「시무 28조」를 받아들여 제도를 정비했죠.",
+    a: { main: "내 인생 경험이 담긴 10가지 조언을 남긴다!", tag: "훈요 10조 – 태조 스타일" },
+    b: { main: "신하의 건의를 받아들여 만든 국가 개혁안!", tag: "시무 28조 수용 – 성종 스타일" },
+    img: "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=780&q=70",
+    era: "고려 태조 943년 · 성종 982년"
+  },
+  {
+    q: "궁궐과 나라의 분위기를 잡을 때 가장 중요한 건?",
+    hist: "태조는 연등회(부처님 오신 날)와 팔관회(토속신 제사)를 국가 행사로 삼아 민심을 모았어요. 성종은 관리 복색(공복)을 제정해 위계질서를 세웠답니다.",
+    a: { main: "연등회·팔관회 같은 화려한 축제로 민심을 모은다!", tag: "불교 행사 중시 – 태조 스타일" },
+    b: { main: "관리 옷 색깔(공복)을 정해 위계질서를 세운다!", tag: "공복 제정 – 성종 스타일" },
+    img: "https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=780&q=70",
+    era: "고려의 의례 문화"
+  },
+  {
+    q: "교육 기관을 세운다면 어느 방향으로?",
+    hist: "태조는 고구려를 계승하여 평양(서경)을 중시하고 북진 정책을 추진했어요. 성종은 국자감(최고 교육기관)과 지방 향교를 설치해 유학자를 길렀답니다.",
+    a: { main: "평양(서경)을 중시하며 북진 정책의 기지로 삼는다!", tag: "서경 중시·북진 정책 – 태조 스타일" },
+    b: { main: "국자감(중앙)과 향교(지방)를 세워 유학자를 기른다!", tag: "교육 제도 정비 – 성종 스타일" },
+    img: "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=780&q=70",
+    era: "고려 성종 992년 국자감 설립"
+  },
+  {
+    q: "반대파가 나를 위협한다면 어떻게 대처할까?",
+    hist: "태조는 호족을 포용하고 통합하는 유화 정책을 썼어요. 광종은 왕권을 위협하는 공신과 호족을 대거 숙청하여 강력한 왕권을 확립했답니다.",
+    a: { main: "넓은 마음으로 포용하고 이해관계로 묶는다.", tag: "민족 통합 정책 – 태조 스타일" },
+    b: { main: "왕권을 위협하는 자는 누구든 가차 없이 숙청!", tag: "호족·공신 숙청 – 광종 스타일" },
+    img: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=780&q=70",
+    era: "고려 광종의 개혁 정치"
+  }
+];
+
+const resultData = {
+  taejo: {
+    icon: "🏯", tag: "포용형 군주",
+    name: "태조 왕건 스타일",
+    heroSub: "고려를 세운 통합의 리더",
+    tagColor: "background:rgba(212,168,42,0.25);color:#f0cc60;border:1px solid rgba(212,168,42,0.4)",
+    desc: "당신은 갈등보다 화합을 선택하는 포용력 넘치는 리더예요! 다양한 세력을 끌어안아 하나로 만드는 것이 진정한 강함임을 알고 있죠. 고구려의 기상을 이어받아 북방으로 뻗어나가려는 열정도 대단해요. 태조 왕건처럼 '사람을 얻는 자가 천하를 얻는다'는 것을 본능적으로 이해하는 지도자예요!",
+    traits: [
+      { l:"핵심 키워드", v:"포용 · 통합 · 연대" },
+      { l:"통치 방식", v:"혼인·공신·연대로 세력 통합" },
+      { l:"대표 정책", v:"정략결혼, 훈요 10조, 사심관" },
+      { l:"나와 비슷한 역사 인물", v:"링컨, 이순신, 세종대왕" }
+    ],
+    history: [
+      "918년 궁예를 몰아내고 고려를 건국했어요.",
+      "29명의 아내와 결혼하는 정략결혼으로 호족을 포섭했답니다.",
+      "「훈요 10조」를 남겨 후손들에게 통치의 방향을 알려줬어요.",
+      "북진 정책으로 청천강까지 영토를 넓혔습니다.",
+      "고구려 계승 의지를 담아 국호를 '고려'로 정했어요."
+    ],
+    img: "https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=780&q=80"
+  },
+  gwangjong: {
+    icon: "⚔️", tag: "개혁형 군주",
+    name: "광종 스타일",
+    heroSub: "강력한 왕권으로 세상을 바꾼 개혁가",
+    tagColor: "background:rgba(224,80,80,0.2);color:#ff9090;border:1px solid rgba(224,80,80,0.4)",
+    desc: "당신은 잘못된 것을 보면 참지 못하는 정의로운 개혁가예요! 불공정한 시스템을 바꾸기 위해 강력한 추진력을 발휘하고, 실력 위주의 공정한 사회를 만들고자 해요. 때로는 너무 강하게 밀어붙여 반발을 사기도 하지만, 결국 세상을 바꾸는 건 이런 강한 의지를 가진 사람이랍니다!",
+    traits: [
+      { l:"핵심 키워드", v:"개혁 · 실력주의 · 결단력" },
+      { l:"통치 방식", v:"강력한 왕권으로 기존 질서 타파" },
+      { l:"대표 정책", v:"노비안검법(956), 과거제(958)" },
+      { l:"나와 비슷한 역사 인물", v:"광개토대왕, 나폴레옹, 박정희" }
+    ],
+    history: [
+      "956년 노비안검법으로 억울한 노비들을 해방시켰어요.",
+      "958년 중국 후주 출신 쌍기의 건의로 과거제를 도입했답니다.",
+      "공신과 호족들을 대거 숙청해 강력한 왕권을 확립했어요.",
+      "중국식 제도를 도입해 왕의 권위를 높였습니다.",
+      "황제를 칭하고 독자적 연호를 사용했어요."
+    ],
+    img: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=780&q=80"
+  },
+  seongjong: {
+    icon: "📜", tag: "제도형 군주",
+    name: "성종 스타일",
+    heroSub: "완벽한 시스템으로 나라를 세운 설계자",
+    tagColor: "background:rgba(46,207,138,0.15);color:#4eeaaa;border:1px solid rgba(46,207,138,0.35)",
+    desc: "당신은 체계적이고 꼼꼼한 시스템 설계자예요! 원칙과 제도를 만들어 모든 것이 질서 있게 돌아가도록 하는 것을 좋아해요. 전문가(신하)의 의견을 경청하고, 감정보다 이성으로 판단해요. 성종처럼 '제도가 좋으면 사람이 바뀐다'는 믿음을 가진 합리적인 리더예요!",
+    traits: [
+      { l:"핵심 키워드", v:"제도 · 합리성 · 유교 이념" },
+      { l:"통치 방식", v:"유교적 관료제와 제도 정비" },
+      { l:"대표 정책", v:"시무 28조 수용, 12목 설치, 국자감" },
+      { l:"나와 비슷한 역사 인물", v:"세종대왕, 정약용, 막스 베버" }
+    ],
+    history: [
+      "982년 최승로의 '시무 28조'를 받아들여 제도를 대폭 개혁했어요.",
+      "983년 전국 12목에 지방관을 파견해 중앙 집권을 강화했답니다.",
+      "992년 국자감을 설치해 유교 교육 체계를 만들었어요.",
+      "공복(관리 복색)을 제정해 위계질서를 명확히 했습니다.",
+      "향교를 세워 지방에도 유교 교육을 보급했어요."
+    ],
+    img: "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=780&q=80"
+  },
+  mixed: {
+    icon: "👑", tag: "균형형 군주",
+    name: "균형 잡힌 국왕 스타일",
+    heroSub: "상황에 따라 유연하게 대처하는 지혜로운 왕",
+    tagColor: "background:rgba(212,168,42,0.15);color:#f0cc60;border:1px solid rgba(212,168,42,0.3)",
+    desc: "당신은 어느 한쪽에 치우치지 않는 균형 잡힌 리더예요! 포용이 필요할 때는 포용하고, 개혁이 필요할 때는 과감하게 밀어붙이는 유연함을 가졌어요. 태조의 통합력, 광종의 추진력, 성종의 합리성을 고루 갖춘 당신이야말로 진정한 명군의 자질이 있어요!",
+    traits: [
+      { l:"핵심 키워드", v:"균형 · 유연성 · 상황 판단력" },
+      { l:"통치 방식", v:"포용과 개혁의 균형 있는 조화" },
+      { l:"강점", v:"다양한 통치 스타일을 상황에 맞게 구사" },
+      { l:"나와 비슷한 역사 인물", v:"세종대왕, 정조" }
+    ],
+    history: [
+      "고려는 약 500년간 지속된 강력한 왕조였어요.",
+      "태조·광종·성종의 노력으로 체계적인 국가 시스템을 갖췄답니다.",
+      "금속활자, 고려청자 등 세계적 문화유산을 남겼어요.",
+      "몽골 침략에 맞서 30년 이상 끈질기게 저항했습니다.",
+      "팔만대장경을 만들어 불교 문화의 꽃을 피웠어요."
+    ],
+    img: "https://images.unsplash.com/photo-1528360983277-13d401cdc186?w=780&q=80"
+  }
+};
+
+/* ── STATE ── */
+let answers = new Array(10).fill(null);
+let cur = 0;
+
+/* ── FUNCTIONS ── */
+function startQuiz() {
+  document.getElementById('intro').style.display = 'none';
+  document.getElementById('quiz').style.display = 'block';
+  renderQ();
+}
+
+function renderQ() {
+  const q = questions[cur];
+  document.getElementById('prog-label').textContent = `문제 ${cur+1} / 10`;
+  document.getElementById('prog-fill').style.width = ((cur+1)/10*100)+'%';
+
+  const aC = answers.filter(x=>x==='A').length;
+  const bC = answers.filter(x=>x==='B').length;
+  document.getElementById('sb-a-cnt').textContent = aC+'개';
+  document.getElementById('sb-b-cnt').textContent = bC+'개';
+  document.getElementById('prog-count').textContent = (aC+bC)+'점';
+
+  // image
+  const img = document.getElementById('q-img');
+  img.style.opacity=0;
+  img.src = q.img;
+  img.onload = ()=>{ img.style.transition='opacity 0.5s'; img.style.opacity=1; };
+  document.getElementById('q-era-badge').textContent = q.era;
+  document.getElementById('q-img-kw').textContent = '';
+
+  // card
+  document.getElementById('q-num').textContent = `QUESTION ${String(cur+1).padStart(2,'0')}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('q-hist-tip').textContent = '📖 ' + q.hist;
+
+  document.getElementById('opt-a-main').textContent = q.a.main;
+  document.getElementById('opt-a-tag').textContent = q.a.tag;
+  document.getElementById('opt-b-main').textContent = q.b.main;
+  document.getElementById('opt-b-tag').textContent = q.b.tag;
+
+  // selection state
+  const btnA = document.getElementById('btn-a');
+  const btnB = document.getElementById('btn-b');
+  btnA.className = 'opt-btn' + (answers[cur]==='A' ? ' sel-a' : '');
+  btnB.className = 'opt-btn' + (answers[cur]==='B' ? ' sel-b' : '');
+
+  // nav
+  document.getElementById('prev-btn').disabled = cur===0;
+  const nb = document.getElementById('next-btn');
+  nb.disabled = answers[cur]===null;
+  nb.textContent = cur===9 ? '결과 보기 👑' : '다음 →';
+  nb.className = 'nav-btn next-btn' + (cur===9 ? ' final' : '');
+}
+
+function choose(v) {
+  answers[cur] = v;
+  renderQ();
+  // auto-advance after short delay
+  if(cur < 9) setTimeout(()=>{ cur++; renderQ(); animCard(); }, 400);
+}
+
+function animCard() {
+  const c = document.getElementById('q-card');
+  c.style.animation='none'; c.offsetHeight;
+  c.style.animation='fadeUp 0.4s ease';
+}
+
+function prev() { if(cur>0){ cur--; renderQ(); animCard(); } }
+function next() {
+  if(answers[cur]===null) return;
+  if(cur<9){ cur++; renderQ(); animCard(); }
+  else showResult();
+}
+
+function showResult() {
+  document.getElementById('quiz').style.display='none';
+  document.getElementById('result').style.display='block';
+
+  const aC = answers.filter(x=>x==='A').length;
+  const bC = answers.filter(x=>x==='B').length;
+  const bQ3to5 = [answers[2],answers[3],answers[4]].filter(x=>x==='B').length;
+  const bQ6to9 = [answers[5],answers[6],answers[7],answers[8]].filter(x=>x==='B').length;
+
+  let key;
+  if(aC>=7) key='taejo';
+  else if(bC>=7 && bQ3to5>=2) key='gwangjong';
+  else if(bC>=7 && bQ6to9>=3) key='seongjong';
+  else key='mixed';
+
+  const r = resultData[key];
+  document.getElementById('res-img').src = r.img;
+  document.getElementById('res-tag').style.cssText = r.tagColor + ';font-size:11px;font-weight:700;letter-spacing:0.08em;border-radius:6px;padding:3px 10px;display:inline-block;margin-bottom:8px;text-transform:uppercase';
+  document.getElementById('res-tag').textContent = r.tag;
+  document.getElementById('res-king-name').textContent = r.name;
+  document.getElementById('res-hero-sub').textContent = r.heroSub;
+  document.getElementById('rsr-a').textContent = aC;
+  document.getElementById('rsr-b').textContent = bC;
+  document.getElementById('res-icon').textContent = r.icon;
+  document.getElementById('res-desc').textContent = r.desc;
+
+  // traits
+  const tg = document.getElementById('traits-grid');
+  tg.innerHTML = r.traits.map(t=>`
+    <div class="trait-card">
+      <div class="tc-label">${t.l}</div>
+      <div class="tc-val">${t.v}</div>
+    </div>`).join('');
+
+  // history
+  const hl = document.getElementById('history-list');
+  hl.innerHTML = r.history.map(h=>`<li>${h}</li>`).join('');
+
+  // answer summary
+  const ag = document.getElementById('ans-grid');
+  ag.innerHTML = answers.map((a,i)=>`
+    <div class="ans-cell">
+      <div class="ac-q">Q${i+1}</div>
+      <div class="ac-v ${a==='A'?'ac-v-a':'ac-v-b'}">${a}</div>
+    </div>`).join('');
+
+  confetti();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function restart() {
+  answers = new Array(10).fill(null);
+  cur = 0;
+  document.getElementById('result').style.display='none';
+  document.getElementById('intro').style.display='flex';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function copyResult() {
+  const aC = answers.filter(x=>x==='A').length;
+  const bC = answers.filter(x=>x==='B').length;
+  const bQ3to5=[answers[2],answers[3],answers[4]].filter(x=>x==='B').length;
+  const bQ6to9=[answers[5],answers[6],answers[7],answers[8]].filter(x=>x==='B').length;
+  let key;
+  if(aC>=7) key='taejo';
+  else if(bC>=7&&bQ3to5>=2) key='gwangjong';
+  else if(bC>=7&&bQ6to9>=3) key='seongjong';
+  else key='mixed';
+  const r = resultData[key];
+  const text=`👑 고려 국왕 밸런스 게임 결과\n\n나는 "${r.name}" !\n${r.heroSub}\n\nA(포용·전통): ${aC}개 | B(개혁·제도): ${bC}개\n\n${r.desc.slice(0,80)}...\n\n▶ 나도 해보기: 고려 국왕 밸런스 게임`;
+  navigator.clipboard.writeText(text).then(()=>showToast('결과가 복사되었어요! 📋')).catch(()=>showToast('복사를 지원하지 않는 환경이에요'));
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2500);
+}
+
+function confetti() {
+  const colors=['#d4a82a','#f0cc60','#2ecf8a','#7b5ea7','#e05050','#fff','#ffe799'];
+  for(let i=0;i<60;i++){
+    const d=document.createElement('div');
+    d.className='confetti-piece';
+    const c=colors[Math.floor(Math.random()*colors.length)];
+    const w=Math.random()*10+4, h=Math.random()*6+3;
+    d.style.cssText=`left:${Math.random()*100}%;width:${w}px;height:${h}px;background:${c};--dur:${Math.random()*2+1.5}s;animation-delay:${Math.random()*1}s;opacity:0.9`;
+    document.body.appendChild(d);
+    setTimeout(()=>d.remove(), 4000);
+  }
+}
+</script>
+</body>
+</html>
